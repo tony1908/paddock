@@ -63,6 +63,25 @@ def test_sandbox_tags_are_sent_verbatim_and_filterable():
     assert json.loads(requests[1].read())=={"tags":{}}
     assert requests[2].url.params.get_list("tag")==["team=agents","owner"]
 
+def test_env_vars_and_secret_names_are_sent_verbatim():
+    requests=[]
+    def handler(request):
+        requests.append(request)
+        if request.url.path.endswith("/environments"):
+            return httpx.Response(201,json={"environment":{"id":"env_1"}})
+        if request.method == "PATCH":
+            return httpx.Response(200,json={"environment":{"id":"env_1"}})
+        return httpx.Response(201,json={"id":"bx_e","state":"ready"})
+    with Paddock("https://example.test","secret",transport=httpx.MockTransport(handler)) as c:
+        c.sandboxes.create(env={"API_KEY":"x","NODE_ENV":"dev"})
+        c.exec.run("bx_e","env",env={"MY_VAR":"1"})
+        c.environments.create(name="dev",vars={"DATABASE_URL":"u"},secrets={"OPENAI_API_KEY":"s"},secret_files={"/home/abc/.config/my_app/creds.json":"{}"})
+        c.environments.update("env_1",vars={"LOG_LEVEL":"debug"})
+    assert json.loads(requests[0].read())=={"env":{"API_KEY":"x","NODE_ENV":"dev"}}
+    assert json.loads(requests[1].read())=={"cmd":"env","env":{"MY_VAR":"1"}}
+    assert json.loads(requests[2].read())=={"name":"dev","vars":{"DATABASE_URL":"u"},"secrets":{"OPENAI_API_KEY":"s"},"secretFiles":{"/home/abc/.config/my_app/creds.json":"{}"}}
+    assert json.loads(requests[3].read())=={"vars":{"LOG_LEVEL":"debug"}}
+
 def test_sandbox_source_is_sent_verbatim_on_create():
     requests=[]
     def handler(request):

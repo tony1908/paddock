@@ -17,11 +17,18 @@ class PaddockError(Exception):
         super().__init__(message)
 
 
+# Maps whose keys are user-defined (tag names, environment variable and secret names, file paths), so they are sent verbatim.
+_VERBATIM_MAPS = {"tags", "env", "vars", "secrets", "secretFiles"}
+
+
 def _wire(value: Any) -> Any:
     """Convert Python snake_case keys to the API's camelCase JSON keys."""
     if isinstance(value, dict):
-        # Tag keys are user-defined (e.g. "env_name"), so the "tags" map is sent verbatim.
-        return {("".join(part.title() if i else part for i, part in enumerate(key.split("_")))): (item if key == "tags" else _wire(item)) for key, item in value.items()}
+        wired = {}
+        for key, item in value.items():
+            name = "".join(part.title() if i else part for i, part in enumerate(key.split("_")))
+            wired[name] = item if name in _VERBATIM_MAPS else _wire(item)
+        return wired
     if isinstance(value, list):
         return [_wire(item) for item in value]
     return value

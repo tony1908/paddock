@@ -18,6 +18,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Measured on a 2 GB droplet, an idle box with the desktop off uses about 60 MB (about 430 MB before), so a 2 GB host fits several idle or headless boxes.
 - The installer enables zram compressed swap (sized to RAM, up to 4 GiB; skip with `PADDOCK_ZRAM=0`), keeps the disk swap file as a fallback, and sets `GOMEMLIMIT` on the server and agent units (`PADDOCK_GOMEMLIMIT_SERVER` and `PADDOCK_GOMEMLIMIT_AGENT` override 256MiB and 128MiB). See the Memory section in `docs/self-hosting.md`.
 
+### Fixed
+
+- The Python SDK sends `env`, `vars`, `secrets` and `secret_files` keys as given. It used to camel-case them like option names, so `env={"API_KEY": "x"}` reached the box as `APIKey`.
+
 ## [0.2.1] - 2026-10-28
 
 ### Changed
